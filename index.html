@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🏁 سرعت ایرانی - بازی ماشین آنلاین</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Vazirmatn', sans-serif; }
+    body { margin: 0; overflow: hidden; background: linear-gradient(135deg, #1e3c72, #2a5298); }
+
+    /* منوی اصلی */
+    .menu {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 1000; transition: all 0.5s;
+    }
+    .logo { font-size: 4rem; font-weight: 700; background: linear-gradient(45deg, #ff6b6b, #feca57); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 2rem; }
+    .car-preview { width: 300px; height: 200px; background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect fill="%23ff4757" x="20" y="80" width="120" height="60" rx="10"/><rect fill="%23ffa502" x="160" y="80" width="120" height="60" rx="10"/><circle fill="%23231f20" cx="70" cy="140" r="15"/><circle fill="%23231f20" cx="230" cy="140" r="15"/></svg>') center/contain no-repeat; animation: drive 2s infinite; }
+    @keyframes drive { 0%, 100% { transform: translateX(-20px); } 50% { transform: translateX(20px); } }
+
+    /* صفحه بازی */
+    #gameCanvas { 
+      width: 100vw; height: 100vh; 
+      background: linear-gradient(to bottom, #87CEEB 0%, #98D8C8 50%, #D2B48C 100%);
+      display: block; cursor: none;
+    }
+
+    /* کنترل‌ها */
+    .controls {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: rgba(0,0,0,0.8); padding: 20px; border-radius: 20px;
+      color: white; text-align: center; backdrop-filter: blur(10px);
+    }
+    .steering-wheel {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: conic-gradient(from 0deg, #ff6b6b, #feca57, #48dbfb, #ff6b6b);
+      margin: 0 auto 10px; cursor: grab; transition: transform 0.1s;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .steering-wheel:active { cursor: grabbing; transform: scale(0.95); }
+
+    /* ماشین‌های ایرانی */
+    .car-pride { fill: #ff4757; stroke: #2f3542; stroke-width: 2; }
+    .car-samand { fill: #ffa502; stroke: #2f3542; stroke-width: 2; }
+    .car-peugeot { fill: #3742fa; stroke: #2f3542; stroke-width: 2; }
+    .car-dena { fill: #00d2d3; stroke: #2f3542; stroke-width: 2; }
+
+    /* UI امتیاز */
+    .score {
+      position: fixed; top: 20px; right: 20px;
+      background: rgba(255,255,255,0.9); padding: 15px 25px;
+      border-radius: 25px; font-weight: 700; font-size: 1.2rem;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.2); backdrop-filter: blur(10px);
+    }
+    .speedometer {
+      position: fixed; top: 20px; left: 20px;
+      width: 80px; height: 80px; border-radius: 50%;
+      background: conic-gradient(from 0deg, #ff4757 0deg, #feca57 180deg, #48dbfb 360deg);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; font-weight: bold; color: white;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+
+    /* Pause Menu */
+    .pause-menu {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      background: rgba(0,0,0,0.95); color: white; padding: 40px;
+      border-radius: 20px; text-align: center; display: none; z-index: 1001;
+      backdrop-filter: blur(20px); box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .btn-game { 
+      background: linear-gradient(45deg, #ff6b6b, #feca57); 
+      border: none; padding: 12px 30px; border-radius: 25px;
+      color: white; font-weight: 700; font-size: 1.1rem; margin: 10px;
+      cursor: pointer; transition: all 0.3s; box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    .btn-game:hover { transform: translateY(-3px); box-shadow: 0 12px 35px rgba(0,0,0,0.4); }
+
+    /* Mobile Controls */
+    @media (max-width: 768px) {
+      .steering-wheel { width: 100px; height: 100px; }
+      .controls { padding: 30px; }
+    }
+  </style>
+</head>
+<body>
+<!-- منوی اصلی -->
+<div class="menu" id="menu">
+  <div class="logo mb-5 animate__animated animate__pulse animate__infinite">
+    🏁 سرعت ایرانی 🏁
+  </div>
+  <div class="car-preview mb-5"></div>
+  <h2 style="color: white; margin-bottom: 3rem;">بهترین بازی ماشین ایرانی!</h2>
+  <button class="btn-game btn-lg mb-3" onclick="startGame()">
+    <i class="fas fa-play me-2"></i>شروع بازی
+  </button>
+  <div class="car-selector mb-4">
+    <h4>انتخاب ماشین:</h4>
+    <div class="d-flex gap-3 mt-2">
+      <button class="btn btn-outline-light car-btn active" data-car="pride">پراید</button>
+      <button class="btn btn-outline-light car-btn" data-car="samand">سمند</button>
+      <button class="btn btn-outline-light car-btn" data-car="peugeot">پژو</button>
+      <button class="btn btn-outline-light car-btn" data-car="dena">دنا</button>
+    </div>
+  </div>
+</div>
+
+<!-- صفحه بازی -->
+<canvas id="gameCanvas"></canvas>
+
+<!-- UI -->
+<div class="score" id="scoreBoard">امتیاز: <span id="score">0</span></div>
+<div class="speedometer" id="speedMeter">۰</div>
+
+<div class="controls">
+  <div class="steering-wheel" id="steeringWheel" draggable="true">⚙️</div>
+  <div>فرمان | لمس و بکشید</div>
+  <div class="small mt-1">WASD یا فلش‌ها</div>
+</div>
+
+<!-- Pause Menu -->
+<div class="pause-menu" id="pauseMenu">
+  <h2>⏸️ بازی متوقف شد</h2>
+  <p>امتیاز نهایی: <span id="finalScore">0</span></p>
+  <button class="btn-game" onclick="resumeGame()">ادامه</button>
+  <button class="btn-game" onclick="restartGame()">شروع مجدد</button>
+  <button class="btn-game" onclick="showMenu()">منوی اصلی</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+class IranianRacingGame {
+  constructor() {
+    this.canvas = document.getElementById('gameCanvas');
+    this.ctx = this.canvas.getContext('2d');
+    this.resizeCanvas();
+    this.car = { x: 100, y: 300, width: 60, height: 100, angle: 0, speed: 0, type: 'pride' };
+    this.keys = {};
+    this.score = 0;
+    this.speed = 0;
+    this.lines = [];
+    this.obstacles = [];
+    this.gameRunning = false;
+    this.paused = false;
+    this.steeringAngle = 0;
+    
+    this.init();
+    this.gameLoop();
+  }
+
+  resizeCanvas() {
+    this.canvas.width = window.innerWidth;
+    this.canvas.height = window.innerHeight;
+  }
+
+  init() {
+    // جاده
+    for(let i = 0; i < 100; i++) {
+      this.lines.push({ x: 0, y: i * 40, width: 200 });
+    }
+    
+    // موانع
+    setInterval(() => {
+      if(this.gameRunning) {
+        this.obstacles.push({
+          x: Math.random() * (this.canvas.width - 80),
+          y: -50,
+          width: 50,
+          height: 80,
+          speed: 2 + Math.random() * 3
+        });
+      }
+    }, 2000);
+
+    // کنترل‌ها
+    document.addEventListener('keydown', (e) => this.keys[e.code] = true);
+    document.addEventListener('keyup', (e) => this.keys[e.code] = false);
+    
+    // فرمان موبایل
+    let isDragging = false;
+    const wheel = document.getElementById('steeringWheel');
+    wheel.addEventListener('mousedown', () => isDragging = true);
+    wheel.addEventListener('touchstart', (e) => { e.preventDefault(); isDragging = true; });
+    
+    document.addEventListener('mousemove', (e) => {
+      if(isDragging) {
+        const rect = wheel.getBoundingClientRect();
+        this.steeringAngle = (e.clientX - rect.left - rect.width/2) / (rect.width/2) * 30;
+      }
+    });
+    
+    document.addEventListener('mouseup', () => isDragging = false);
+    document.addEventListener('touchend', () => isDragging = false);
+  }
+
+  update() {
+    if(!this.gameRunning || this.paused) return;
+
+    // حرکت ماشین
+    if(this.keys['KeyW'] || this.keys['ArrowUp']) this.car.speed = Math.min(8, this.car.speed + 0.2);
+    if(this.keys['KeyS'] || this.keys['ArrowDown']) this.car.speed = Math.max(-3, this.car.speed - 0.2);
+    if(this.keys['KeyA'] || this.keys['ArrowLeft'] || this.steeringAngle < -5) {
+      this.car.angle = Math.min(0.08, this.car.angle + 0.008);
+    }
+    if(this.keys['KeyD'] || this.keys['ArrowRight'] || this.steeringAngle > 5) {
+      this.car.angle = Math.max(-0.08, this.car.angle - 0.008);
+    }
+    
+    // چرخش فرمان
+    document.getElementById('steeringWheel').style.transform = `rotate(${this.steeringAngle * 3}deg)`;
+
+    // حرکت
+    this.car.x += Math.sin(this.car.angle) * this.car.speed;
+    this.car.y -= this.car.speed;
+    
+    // مرزها
+    this.car.x = Math.max(50, Math.min(this.canvas.width - 100, this.car.x));
+    this.car.y = Math.max(200, Math.min(this.canvas.height - 150, this.car.y));
+
+    // جاده متحرک
+    this.lines.forEach(line => {
+      line.y += 8 + this.car.speed;
+      if(line.y > this.canvas.height) line.y = -40;
+    });
+
+    // موانع
+    this.obstacles.forEach((obs, i) => {
+      obs.y += obs.speed + this.car.speed;
+      if(obs.y > this.canvas.height) this.obstacles.splice(i, 1);
+      
+      // برخورد
+      if(this.checkCollision(obs)) {
+        this.gameOver();
+      }
+    });
+
+    // امتیاز
+    this.score += Math.floor(this.car.speed);
+    this.speed = Math.floor(this.car.speed * 10);
+    document.getElementById('score').textContent = this.score.toLocaleString('fa-IR');
+    document.getElementById('speedMeter').textContent = this.speed;
+  }
+
+  checkCollision(obs) {
+    return this.car.x < obs.x + obs.width &&
+           this.car.x + this.car.width > obs.x &&
+           this.car.y < obs.y + obs.height &&
+           this.car.y + this.car.height > obs.y;
+  }
+
+  draw() {
+    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // آسمان و زمین
+    const gradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+    gradient.addColorStop(0, '#87CEEB');
+    gradient.addColorStop(0.5, '#98D8C8');
+    gradient.addColorStop(1, '#D2B48C');
+    this.ctx.fillStyle = gradient;
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+    // جاده
+    this.ctx.fillStyle = '#2f3542';
+    this.ctx.fillRect(0, 0, 250, this.canvas.height);
+    
+    // خطوط وسط
+    this.lines.forEach(line => {
+      this.ctx.fillStyle = '#fff';
+      this.ctx.fillRect(line.x + 90, line.y, 20, 35);
+    });
+
+    // موانع
+    this.obstacles.forEach(obs => {
+      this.ctx.fillStyle = '#ff4757';
+      this.ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      this.ctx.fillStyle = '#2f3542';
+      this.ctx.fillRect(obs.x + 5, obs.y + 5, obs.width - 10, obs.height - 10);
+    });
+
+    // ماشین ایرانی (پراید/سمند و...)
+    this.ctx.save();
+    this.ctx.translate(this.car.x + this.car.width/2, this.car.y + this.car.height/2);
+    this.ctx.rotate(this.car.angle);
+    
+    // بدنه بر اساس نوع
+    const carColor = this.car.type === 'pride' ? '#ff4757' : 
+                    this.car.type === 'samand' ? '#ffa502' :
+                    this.car.type === 'peugeot' ? '#3742fa' : '#00d2d3';
+    
+    this.ctx.fillStyle = carColor;
+    this.ctx.fillRect(-this.car.width/2, -this.car.height/2, this.car.width, this.car.height);
+    
+    // شیشه‌ها
+    this.ctx.fillStyle = 'rgba(135,206,235,0.8)';
+    this.ctx.fillRect(-this.car.width/2 + 5, -this.car.height/2 + 5, this.car.width - 10, 25);
+    this.ctx.fillRect(-this.car.width/2 + 5, this.car.height/2 - 30, this.car.width - 10, 25);
+    
+    // چرخ‌ها
+    this.ctx.fillStyle = '#1e272e';
+    this.ctx.beginPath();
+    this.ctx.arc(-20, -30, 12, 0, Math.PI * 2);
+    this.ctx.arc(20, -30, 12, 0, Math.PI * 2);
+    this.ctx.arc(-20, 30, 12, 0, Math.PI * 2);
+    this.ctx.arc(20, 30, 12, 0, Math.PI * 2);
+    this.ctx.fill();
+    
+    this.ctx.restore();
+  }
+
+  gameLoop() {
+    this.update();
+    this.draw();
+    requestAnimationFrame(() => this.gameLoop());
+  }
+
+  gameOver() {
+    this.gameRunning = false;
+    document.getElementById('finalScore').textContent = this.score.toLocaleString('fa-IR');
+    document.getElementById('pauseMenu').style.display = 'block';
+  }
+}
+
+// شروع بازی
+let game;
+function startGame() {
+  document.getElementById('menu').style.display = 'none';
+  game = new IranianRacingGame();
+  game.gameRunning = true;
+}
+
+// توقف/ادامه
+function togglePause() {
+  game.paused = !game.paused;
+  document.getElementById('pauseMenu').style.display = game.paused ? 'block' : 'none';
+}
+
+// انتخاب ماشین
+document.querySelectorAll('.car-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelector('.car-btn.active').classList.remove('active');
+    btn.classList.add('active');
+    game.car.type = btn.dataset.car;
+  });
+});
+
+function resumeGame() { game.paused = false; document.getElementById('pauseMenu').style.display = 'none'; }
+function restartGame() { location.reload(); }
+function showMenu() { document.getElementById('menu').style.display = 'flex'; }
+
+// کیبورد Pause
+document.addEventListener('keydown', (e) => {
+  if(e.code === 'Escape') togglePause();
+});
+
+// تغییر سایز
+window.addEventListener('resize', () => game?.resizeCanvas());
+</script>
+</body>
+</html>
